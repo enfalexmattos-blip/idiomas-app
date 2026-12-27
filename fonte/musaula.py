@@ -64,9 +64,9 @@ keys=['MI|1','MI|2','A1|1']
 E={c:{k:{'i':d[0],'w':d[1]} for k,d in zip(keys,v)} for c,v in D.items()}
 assert len(E)==18
 for c,v in E.items(): assert sorted(x['i'] for x in v.values())==[0,1,2],c
-_T=json.load(open('/home/claude/w/gr.json'))
+_W=json.load(open('/home/claude/c/why2.json'))
 for c,v in E.items():
-    for n in (3,4,5): v['MI|%d'%n]={'i':(n-3)%3,'w':'Canção já conhecida, para ouvir de novo prestando atenção ao tema: '+_T[c]['mi'][n-1]+'.'}
+    for n in (3,4,5): v['MI|%d'%n]={'i':n,'w':_W[c][n-3]}
 json.dump(E,open('/home/claude/c/musaula.json','w'),ensure_ascii=False)
 p='/home/claude/w/index.html'; s=open(p).read()
 js='''/*MUSAULA*/
@@ -101,8 +101,19 @@ def sheet(path,out):
     for row in ws.iter_rows(min_row=2):
         for x in row: x.alignment=Alignment(wrap_text=True,vertical='top')
     ws.freeze_panes='A2'; ws.auto_filter.ref=ws.dimensions; wb.save(out)
-o='/home/claude/rel/v3.7/'; os.makedirs(o,exist_ok=True); r='/home/claude/rel/v3.3/'
-sheet(r+'Musicas_Idiomas_do_Mundo_v3.3.xlsx',o+'Musicas_Idiomas_do_Mundo_v3.7.xlsx')
-sheet(r+'Estrutura_APK_Idiomas_do_Mundo_v3.3.xlsx',o+'Estrutura_APK_Idiomas_do_Mundo_v3.7.xlsx')
+o='/home/claude/rel/v3.8/'; os.makedirs(o,exist_ok=True); r='/home/claude/rel/v3.7/'
+sheet(r+'Musicas_Idiomas_do_Mundo_v3.7.xlsx',o+'Musicas_Idiomas_do_Mundo_v3.8.xlsx')
+sheet(r+'Estrutura_APK_Idiomas_do_Mundo_v3.7.xlsx',o+'Estrutura_APK_Idiomas_do_Mundo_v3.8.xlsx')
 m='/home/claude/m/Matriz_Didatica_Idiomas_do_Mundo.xlsx'; sheet(m,m)
 print('ok')
+
+# todas as aulas com canção diferente dentro de cada idioma
+for c,v in E.items(): assert len({x['i'] for x in v.values()})==6,c
+# abas Letras e Músicas
+exec(re.search(r'def aba\(wb\):.*?ws\.freeze_panes=.D2.; ws\.auto_filter\.ref=ws\.dimensions\n',open('/home/claude/c/songs.py').read(),re.S).group(0))
+from openpyxl.styles import Alignment
+D2=json.load(open('/home/claude/c/cancoes.json')); S=D2['trad']; A=D2['art']
+for f in (o+'Musicas_Idiomas_do_Mundo_v3.8.xlsx',o+'Estrutura_APK_Idiomas_do_Mundo_v3.8.xlsx',m):
+    wb=openpyxl.load_workbook(f); aba(wb)
+    wb.move_sheet('Música da aula',len(wb.sheetnames)-1-wb.sheetnames.index('Música da aula')); wb.save(f)
+print('abas ok')
