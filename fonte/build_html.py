@@ -21,6 +21,13 @@ store={}
 for l in rows:
     d=json.JSONDecoder().raw_decode(l[l.index('{'):])[0]
     store[d['id']]=json.loads(d['data']['j'])
+# idiomas retirados do app (27/12/2026)
+FORA=re.compile(r'(hindi|afric|crioulo)',re.I)
+store={k:v for k,v in store.items() if not FORA.search(k)}
+for v in store.values():
+    if isinstance(v,dict) and isinstance(v.get('courses'),list):
+        v['courses']=[c for c in v['courses'] if not FORA.search(c.get('id',''))]
+        if FORA.search(v.get('cur') or ''): v['cur']=v['courses'][0]['id'] if v['courses'] else None
 from lessons import fix
 for k,v in store.items():
     if k.startswith(('th2_','ex2_')): fix(k,v)
