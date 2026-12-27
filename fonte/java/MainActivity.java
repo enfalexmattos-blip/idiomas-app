@@ -90,6 +90,9 @@ public class MainActivity extends Activity {
 
   private class App {
     @JavascriptInterface public void ok() { updater.ok(); }
+    @JavascriptInterface public String versao() {
+      try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+    }
   }
 
   private class Voice {
