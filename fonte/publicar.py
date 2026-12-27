@@ -1,6 +1,9 @@
 # uso: python3 publicar.py  (depois de alterar o app ou as aulas)
 import hashlib,json,os,re,shutil,subprocess
 A='/home/claude/apk/'; W='/home/claude/w/'; R='/home/claude/idiomas-app/'
+# nome do app acompanha a versão
+vn=re.search(r'versionName="([^"]+)"',open(A+'AndroidManifest.xml').read()).group(1)
+open(A+'res/values/strings.xml','w').write(f'<resources><string name="app_name">IDIOMAS DO MUNDO - versão {vn}</string></resources>\n')
 subprocess.run(['python3','build_html.py'],cwd=A,check=True)
 data=open(A+'assets/index.html','rb').read(); sha=hashlib.sha256(data).hexdigest()
 try: old=json.load(open(R+'version.json'))
