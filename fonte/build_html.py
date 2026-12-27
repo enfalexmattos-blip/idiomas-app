@@ -9,7 +9,7 @@ rep("async function speak(t){if(!t)return;","async function speak(t){if(!t)retur
 rep("if(OFF)throw new Error('Sem internet: esta parte não foi incluída no arquivo offline. Abra o app online, toque em Offline, prepare as próximas etapas e baixe de novo.');",
     "if(OFF)throw new Error('Este recurso usa inteligência artificial e só funciona no app online.');")
 rep(".filter(x=>!(OFF&&['tema','tutor','matriz','off','novo'].includes(x[0])))",".filter(x=>!(OFF&&(APK?['tema','tutor','off']:['tema','tutor','matriz','off','novo']).includes(x[0])))")
-rep("{novo,hoje,trilha,progresso,tema,tutor,matriz,off:offline}","{novo:APK?apkNovo:novo,hoje,trilha,progresso,tema,tutor,matriz:APK?apkMatriz:matriz,off:offline}")
+rep("{alfa:alfabetizar,musicas,saude,novo,hoje,trilha,progresso,tema,tutor,matriz,off:offline}","{alfa:alfabetizar,musicas,saude,novo:APK?apkNovo:novo,hoje,trilha,progresso,tema,tutor,matriz:APK?apkMatriz:matriz,off:offline}")
 rep("h('p',{},'Esta aula ainda não foi gerada.'),h('button',{onclick:()=>open(it)},'Gerar agora'))}","h('p',{},'Esta aula ainda não foi gerada.'),h('button',{onclick:()=>open(it)},'Gerar agora'));if(APK&&!(th&&ex))el=await apkLesson(it)}")
 rep("else el=quiz?","else if(APK&&!(await load('qz_'+course.id+'_'+it.key)))el=await apkReview(it);\n  else el=quiz?")
 rep("async function open(it){curItem=it;view='aula';quiz=null;","async function open(it){curItem=it;view='aula';quiz=null;\n if(APK){if(it.kind==='aula'&&!(await load('th2_'+course.id+'_'+it.n))){const p=await ready(it.n);if(p){await save('th2_'+course.id+'_'+it.n,p.th);await save('ex2_'+course.id+'_'+it.n,p.ex)}}if(it.kind!=='aula')quiz=await load('qz_'+course.id+'_'+it.key);return render()}")
