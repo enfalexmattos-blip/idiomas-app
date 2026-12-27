@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         }
         return true;
       }
-      @Override public void onPageFinished(WebView v, String url) { if (!checked) { checked = true; checkUpdate(); } }
+      @Override public void onPageFinished(WebView v, String url) { if (!checked) { checked = true; checkUpdate(); ApkUpdater.check(MainActivity.this, BASE); } }
     });
     updater = new Updater(BASE, getFilesDir(), bundledVersion());
     web.addJavascriptInterface(new App(), "AndroidApp");
