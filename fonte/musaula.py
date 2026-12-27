@@ -13,7 +13,7 @@ D={
  (0,'"Frère" traz o acento grave.','Soletre FRÈRE dizendo "accent grave".','Soletre JACQUES, atento aos nomes do J e do Q.'),
  (1,'Usa o verbo être: "Ma chandelle est morte".','Ache a forma "est" e diga o sujeito dela.','Troque o sujeito: je suis, tu es, il est.')],
 'it':[(1,'Curta e repetitiva, só com letras do alfabeto italiano de 21 letras.','Soletre MONDO e TERRA.','Marque as consoantes duplas em "terra" e "tutti".'),
- (0,'Serve para conferir que J, K, W, X e Y não aparecem em palavras italianas comuns.','Procure J, K, W, X e Y na letra e confirme que nenhuma aparece.','Soletre CAMPANARO.'),
+ (0,'J, K, W, X e Y não aparecem nesta letra, como é comum em palavras italianas.','Procure J, K, W, X e Y na letra e confirme que nenhuma aparece.','Soletre CAMPANARO.'),
  (2,'Usa o verbo essere: "placida è l\'onda".','Ache as duas vezes em que aparece "è".','Troque o sujeito: io sono, tu sei, lei è.')],
 'de':[(1,'Tem nome próprio e palavras para soletrar.','Soletre WELT e HUT em alemão.','Ache um "ä" e diga o nome dele.'),
  (0,'Está cheia de vogais com trema.','Ache Köpfchen, Schwänzchen e Höh e marque o trema.','Soletre SEE e WASSER.'),
@@ -61,7 +61,7 @@ D={
 # correção: atividade sem sentido no polonês
 D['pl'][1]=D['pl'][1][:3]+('Ache o Ś em "Zaśpiewaj" e pronuncie como um "sh" suave.',)
 keys=['MI|1','MI|2','A1|1']
-E={c:{k:{'i':d[0],'w':d[1],'t':[d[2],d[3]]} for k,d in zip(keys,v)} for c,v in D.items()}
+E={c:{k:{'i':d[0],'w':d[1]} for k,d in zip(keys,v)} for c,v in D.items()}
 assert len(E)==18
 for c,v in E.items(): assert sorted(x['i'] for x in v.values())==[0,1,2],c
 json.dump(E,open('/home/claude/c/musaula.json','w'),ensure_ascii=False)
@@ -71,7 +71,7 @@ const MUSAULA='''+json.dumps(E,ensure_ascii=False)+''';
 function musAula(n){const c=lc(),m=(MUSAULA[c]||{})[course.level+'|'+n];if(!m)return null;const s=CANCOES.trad[c][m.i],p=prog.cz||(prog.cz={p:true,t:true}),box=h('div',{});
  const draw=()=>{box.replaceChildren(...s.l.map(l=>h('p',{},h('b',{dir:'auto',style:'display:block'},l[0]),p.p?h('span',{class:'mut',style:'display:block'},l[1]):null,p.t?h('i',{style:'display:block'},l[2]):null)))};draw();
  const opt=(k,t)=>{const i=h('input',{type:'checkbox',onchange:()=>{p[k]=i.checked;save();draw()}});i.checked=p[k];return h('label',{style:'margin-right:12px'},i,' '+t)};
- return sec('🎵 Música da aula','cultura',h('p',{},h('b',{dir:'auto'},s.t)),h('p',{},m.w),h('p',{},h('a',{href:s.u,target:'_blank',rel:'noopener',style:'color:var(--b)'},s.exact?'▶ Ouvir no Spotify':'▶ Buscar no Spotify')),h('p',{},opt('p','Pronúncia aportuguesada'),opt('t','Tradução')),box,s.n?h('p',{class:'mut'},s.n):null,h('h4',{},'Atividades'),h('ol',{},m.t.map(t=>h('li',{},t))))}
+ return sec('🎵 Música da aula','cultura',h('p',{},h('b',{dir:'auto'},s.t)),h('p',{},m.w),h('p',{},h('a',{href:s.u,target:'_blank',rel:'noopener',style:'color:var(--b)'},s.exact?'▶ Ouvir no Spotify':'▶ Buscar no Spotify')),h('p',{},opt('p','Pronúncia aportuguesada'),opt('t','Tradução')),box,s.n?h('p',{class:'mut'},s.n):null)}
 /*FIM MUSAULA*/
 '''
 s=re.sub(r'/\*MUSAULA\*/.*?/\*FIM MUSAULA\*/\n','',s,flags=re.S)
@@ -89,17 +89,17 @@ def sheet(path,out):
     wb=openpyxl.load_workbook(path)
     if 'Música da aula' in wb.sheetnames: del wb['Música da aula']
     ws=wb.create_sheet('Música da aula')
-    ws.append(['Idioma','Nível','Aula','Música','Por que esta música','Atividade 1','Atividade 2','Link Spotify'])
+    ws.append(['Idioma','Nível','Aula','Música','Por que esta música','Link Spotify'])
     for c,v in E.items():
         for k in keys:
-            m=v[k]; so=C[c][m['i']]; lv,n=k.split('|'); ws.append([N[c],lv,int(n),so['t'],m['w'],*m['t'],so['u']])
+            m=v[k]; so=C[c][m['i']]; lv,n=k.split('|'); ws.append([N[c],lv,int(n),so['t'],m['w'],so['u']])
     for x in ws[1]: x.font=Font(bold=True,color='FFFFFF'); x.fill=PatternFill('solid',fgColor='1F4E78')
-    for col,w in zip('ABCDEFGH',[18,8,6,28,50,50,50,48]): ws.column_dimensions[col].width=w
+    for col,w in zip('ABCDEF',[18,8,6,28,60,48]): ws.column_dimensions[col].width=w
     for row in ws.iter_rows(min_row=2):
         for x in row: x.alignment=Alignment(wrap_text=True,vertical='top')
     ws.freeze_panes='A2'; ws.auto_filter.ref=ws.dimensions; wb.save(out)
-o='/home/claude/rel/v3.4/'; os.makedirs(o,exist_ok=True); r='/home/claude/rel/v3.3/'
-sheet(r+'Musicas_Idiomas_do_Mundo_v3.3.xlsx',o+'Musicas_Idiomas_do_Mundo_v3.4.xlsx')
-sheet(r+'Estrutura_APK_Idiomas_do_Mundo_v3.3.xlsx',o+'Estrutura_APK_Idiomas_do_Mundo_v3.4.xlsx')
+o='/home/claude/rel/v3.6/'; os.makedirs(o,exist_ok=True); r='/home/claude/rel/v3.3/'
+sheet(r+'Musicas_Idiomas_do_Mundo_v3.3.xlsx',o+'Musicas_Idiomas_do_Mundo_v3.6.xlsx')
+sheet(r+'Estrutura_APK_Idiomas_do_Mundo_v3.3.xlsx',o+'Estrutura_APK_Idiomas_do_Mundo_v3.6.xlsx')
 m='/home/claude/m/Matriz_Didatica_Idiomas_do_Mundo.xlsx'; sheet(m,m)
 print('ok')
