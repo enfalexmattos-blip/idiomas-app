@@ -73,7 +73,7 @@ js='''/*MUSAULA*/
 const MUSAULA='''+json.dumps(E,ensure_ascii=False)+''';
 function musAula(n){const c=lc(),m=(MUSAULA[c]||{})[course.level+'|'+n];if(!m)return null;const s=CANCOES.trad[c][m.i],p=prog.cz||(prog.cz={p:true,t:true}),box=h('div',{});
  const draw=()=>{box.replaceChildren(...s.l.map(l=>h('p',{},h('b',{dir:'auto',style:'display:block'},l[0]),p.p?h('span',{class:'mut',style:'display:block'},l[1]):null,p.t?h('i',{style:'display:block'},l[2]):null)))};draw();
- const opt=(k,t)=>{const i=h('input',{type:'checkbox',onchange:()=>{p[k]=i.checked;save();draw()}});i.checked=p[k];return h('label',{style:'margin-right:12px'},i,' '+t)};
+ const opt=(k,t)=>{const i=h('input',{type:'checkbox',style:'width:auto',onchange:()=>{p[k]=i.checked;save();draw()}});i.checked=p[k];return h('label',{style:'margin-right:12px'},i,' '+t)};
  return sec('🎵 Música da aula','cultura',h('p',{},h('b',{dir:'auto'},s.t)),h('p',{},m.w),h('p',{},h('a',{href:s.u,target:'_blank',rel:'noopener',style:'color:var(--b)'},s.exact?'▶ Ouvir no Spotify':'▶ Buscar no Spotify')),h('p',{},opt('p','Pronúncia aportuguesada'),opt('t','Tradução')),box,s.n?h('p',{class:'mut'},s.n):null)}
 /*FIM MUSAULA*/
 '''
