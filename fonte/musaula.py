@@ -64,6 +64,9 @@ keys=['MI|1','MI|2','A1|1']
 E={c:{k:{'i':d[0],'w':d[1]} for k,d in zip(keys,v)} for c,v in D.items()}
 assert len(E)==18
 for c,v in E.items(): assert sorted(x['i'] for x in v.values())==[0,1,2],c
+_T=json.load(open('/home/claude/w/gr.json'))
+for c,v in E.items():
+    for n in (3,4,5): v['MI|%d'%n]={'i':(n-3)%3,'w':'Canção já conhecida, para ouvir de novo prestando atenção ao tema: '+_T[c]['mi'][n-1]+'.'}
 json.dump(E,open('/home/claude/c/musaula.json','w'),ensure_ascii=False)
 p='/home/claude/w/index.html'; s=open(p).read()
 js='''/*MUSAULA*/
@@ -91,15 +94,15 @@ def sheet(path,out):
     ws=wb.create_sheet('Música da aula')
     ws.append(['Idioma','Nível','Aula','Música','Por que esta música','Link Spotify'])
     for c,v in E.items():
-        for k in keys:
+        for k in ['MI|1','MI|2','MI|3','MI|4','MI|5','A1|1']:
             m=v[k]; so=C[c][m['i']]; lv,n=k.split('|'); ws.append([N[c],lv,int(n),so['t'],m['w'],so['u']])
     for x in ws[1]: x.font=Font(bold=True,color='FFFFFF'); x.fill=PatternFill('solid',fgColor='1F4E78')
     for col,w in zip('ABCDEF',[18,8,6,28,60,48]): ws.column_dimensions[col].width=w
     for row in ws.iter_rows(min_row=2):
         for x in row: x.alignment=Alignment(wrap_text=True,vertical='top')
     ws.freeze_panes='A2'; ws.auto_filter.ref=ws.dimensions; wb.save(out)
-o='/home/claude/rel/v3.6/'; os.makedirs(o,exist_ok=True); r='/home/claude/rel/v3.3/'
-sheet(r+'Musicas_Idiomas_do_Mundo_v3.3.xlsx',o+'Musicas_Idiomas_do_Mundo_v3.6.xlsx')
-sheet(r+'Estrutura_APK_Idiomas_do_Mundo_v3.3.xlsx',o+'Estrutura_APK_Idiomas_do_Mundo_v3.6.xlsx')
+o='/home/claude/rel/v3.7/'; os.makedirs(o,exist_ok=True); r='/home/claude/rel/v3.3/'
+sheet(r+'Musicas_Idiomas_do_Mundo_v3.3.xlsx',o+'Musicas_Idiomas_do_Mundo_v3.7.xlsx')
+sheet(r+'Estrutura_APK_Idiomas_do_Mundo_v3.3.xlsx',o+'Estrutura_APK_Idiomas_do_Mundo_v3.7.xlsx')
 m='/home/claude/m/Matriz_Didatica_Idiomas_do_Mundo.xlsx'; sheet(m,m)
 print('ok')
