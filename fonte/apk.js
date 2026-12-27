@@ -24,7 +24,7 @@ function apkExercises(pairs,total){const pick=shuffle(pairs).slice(0,total);retu
 const apkPairs=list=>(list||[]).map(w=>String(w).split(' = ')).filter(x=>x.length===2&&x[1]);
 function apkMark(it){return prog.done[it.key]?h('p',{class:'ok'},'✓ Etapa já concluída.'):h('button',{onclick:async()=>{await complete(it,[],[]);view='hoje';curItem=null;render()}},'Marcar como estudada')}
 function apkPractice(it,pairs,total){if(new Set(pairs.map(p=>p[1])).size<4)return apkMark(it);
- return h('div',{},h('h2',{},'Exercícios'),runner(apkExercises(pairs,total),(l,s)=>{if(!prog.done[it.key])complete(it,l,s)}))}
+ return h('div',{},h('h2',{},'Exercícios'),runner(apkExercises(pairs,total),(l,s)=>{if(!prog.done[it.key])complete(it,l,s)},it.key))}
 async function apkLesson(it){const p=await plan(it.n);return h('div',{},h('h2',{},'Aula '+num(it.n)+' · ',themeEl(it.n)),await apkPlan(it.n),apkPractice(it,apkPairs(p.words),8))}
 async function apkReview(it){const from=it.kind==='rev'?it.n-5:0;let all=[];for(let n=from+1;n<=it.n;n++)all.push(...apkPairs((await plan(n)).words));
  const none=new Set(all.map(p=>p[1])).size<4;
