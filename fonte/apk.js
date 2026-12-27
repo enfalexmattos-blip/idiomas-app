@@ -16,7 +16,7 @@ function apkNovo(){const lang=h('select',{id:'lang'},APKLANGS.map(l=>h('option',
    prof.cur=id;view='hoje';await save('profile',prof);render()}},'Criar curso')))}
 function apkList(title,list){return list&&list.length?sec(title,'',h('div',{},list.map(w=>{const [a,b]=String(w).split(' = ');return h('p',{},words(a,b),b?h('span',{class:'dash'},' — '+b):null,' ',course.lang==='Inglês'?spk(a):null)}))):null}
 async function apkPlan(n){const p=await plan(n);return h('div',{},
- p.theme?h('p',{},h('b',{},'Unidade: '),p.theme):null,p.cando?h('p',{},h('b',{},'Objetivo: '),p.cando):null,p.gram?h('p',{},h('b',{},'Gramática: '),p.gram):null,
+ course.level==='MI'?h('p',{},h('b',{},'Tema cultural da aula: '),EIXOS[n-1]):null,p.theme?h('p',{},h('b',{},'Unidade: '),p.theme):null,p.cando?h('p',{},h('b',{},'Objetivo: '),p.cando):null,p.gram?h('p',{},h('b',{},'Gramática: '),p.gram):null,
  apkList('Vocabulário e verbos',p.words),apkList('Expressões, verbos compostos e usos',p.extra),
  p.concepts&&p.concepts.length?sec('Conceitos de referência (em inglês, com o sentido)','',h('p',{},p.concepts.join(' · '))):null)}
 function apkExercises(pairs,total){const pick=shuffle(pairs).slice(0,total);return pick.map((p,i)=>{const others=shuffle(pairs.filter(x=>x[1]!==p[1])).slice(0,3),opts=shuffle([p,...others]),hear=i%2===1;
