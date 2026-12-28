@@ -464,7 +464,8 @@ function runner(list,onDone,chave){const state=list.map(()=>({ok:false,tries:0})
  else{let last='';list.forEach((e,i)=>{if(e.skill!==last){box.append(h('h2',{},SKILLS[e.skill]));last=e.skill}box.append(card(i))})}
  tally();box.append(foot);return box}
 async function complete(it,list,state){const today=new Date().toLocaleDateString('sv');if(!prog.days.includes(today))prog.days.push(today);prog.done[it.key]=today;
- list.forEach((e,i)=>{const t=prog.stats[e.skill]||(prog.stats[e.skill]=[0,0]);if(!state[i].self){t[1]++;if(state[i].first)t[0]++}});await save('pg_'+course.id,prog)}
+ list.forEach((e,i)=>{const t=prog.stats[e.skill]||(prog.stats[e.skill]=[0,0]);if(!state[i].self){t[1]++;if(state[i].first)t[0]++}});
+ if(it.kind&&it.kind!=='aula'){const v=state.filter(x=>!x.self);if(v.length){const nota=Math.round(100*v.filter(x=>x.first).length/v.length);(prog.notas||(prog.notas={}))[it.key]=nota;$('main').append(veredito(it.key,nota))}}await save('pg_'+course.id,prog)}
 
 /* ---------- telas ---------- */
 /*MEDIA*/
@@ -650,12 +651,51 @@ function tabs(){const name=c=>c.label.split(' · ').slice(0,2).join(' · '),dup=
   h('button',{role:'tab','aria-selected':String(view==='novo'),onclick:()=>{view='novo';curItem=null;render()}},'+ Novo idioma')]:[]));
  const on=$('tabs').querySelector('[aria-selected=true]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'})}
 /*VERSAO*/
-const APPVER='4.6';
+const APPVER='4.7';
 function verTag(){const hd=document.querySelector('header');if(!hd)return;let e=document.getElementById('ver');if(!e){e=document.createElement('small');e.id='ver';e.style.cssText='display:block;font-weight:bold';hd.append(e)}
  let a='';try{if(window.AndroidApp&&AndroidApp.versao)a=AndroidApp.versao()}catch(x){}
  e.textContent=!window.AndroidApp||a===APPVER?'Versão '+APPVER:a?'App '+a+' · conteúdo '+APPVER:'Conteúdo '+APPVER}
 setTimeout(verTag,0);
 /*FIM VERSAO*/
+/* ---------- estratégia do zero à fluência, dividida nas 420 aulas (MI a C2, 60 por nível) ---------- */
+const EST_NIVEL={MI:['Do zero: sons, escrita e primeiras palavras, sem gramática','cantigas','Ler sílabas em voz alta, cumprimentar e dizer seu nome'],
+A1:['Frases do dia a dia no presente','canções de refrão repetido','Apresentar-se por 1 minuto'],
+A2:['Rotina, passado e futuro simples','textos curtos','Resolver compras, transporte e consultas simples'],
+B1:['Narrar e opinar','um episódio de série com legenda no idioma','Contar um fato e defender uma opinião'],
+B2:['Compreender a fala natural','podcasts e notícias','Acompanhar uma conversa sem pedir repetição a toda hora'],
+C1:['Fluência: precisão e registro formal e informal','artigos e debates, inclusive da área da saúde','Trabalhar e estudar no idioma'],
+C2:['Nuance, ironia e variações regionais','literatura','Passar em um exame oficial de nível C2']};
+/* 6 blocos de 10 aulas em cada nível */
+const EST_BLOCOS={MI:['Ouvir e imitar os sons; primeiras letras','Alfabeto e combinações de letras','Sílabas e leitura lenta','Cumprimentos e palavras do cotidiano','Números, cores, família e objetos','Frases prontas e apresentação pessoal'],
+MIe:['Ouvir os sons; primeiros sinais da escrita','Completar o sistema de escrita básico','Juntar sinais e ler devagar','Cumprimentos e palavras do cotidiano','Números, cores, família e objetos','Frases prontas e apresentação pessoal'],
+MIz:['Pinyin e os quatro tons','Sílabas com tom e primeiros caracteres','Caracteres frequentes e ordem dos traços','Cumprimentos e palavras do cotidiano','Números, cores, família e objetos','Frases prontas e apresentação pessoal'],
+A1:['Quem sou eu e minha família','Casa, escola e objetos','Rotina, horas e datas','Comida, compras e preços','Cidade, direções e transporte','Gostos, pedidos e consolidação'],
+A2:['Contar o que fez ontem','Planos e compromissos','Saúde, corpo e consultas','Viagens e serviços','Descrever pessoas e lugares, comparar','Conversas do cotidiano e consolidação'],
+B1:['Narrar experiências','Opinar e justificar','Trabalho e estudo','Mídia e atualidades','Hipóteses, conselhos e problemas','Relato e debate curtos; consolidação'],
+B2:['Fala em velocidade natural','Argumentar a favor e contra','Expressões idiomáticas e gírias','Textos informativos longos','Reuniões e apresentações','Simulação de exame e consolidação'],
+C1:['Registro formal e informal','Textos acadêmicos e da saúde','Coesão e precisão na escrita','Debate e negociação','Sentidos implícitos e humor','Exposições longas e consolidação'],
+C2:['Nuance e sinonímia fina','Ironia e referências culturais','Variações regionais','Literatura e ensaio','Reformular e resumir com exatidão','Preparação para o exame oficial']};
+const EST_FOCO=['Escuta','Vocabulário','Leitura','Fala','Escrita','Escuta','Diálogo','Leitura','Fala','Consolidação'];
+const EST_PASSO={Escuta:1,'Vocabulário':2,Leitura:2,Fala:4,Escrita:5,'Diálogo':4,'Consolidação':3};
+function estrategia(nivel,n,codigo,naoLatino){const i=['MI','A1','A2','B1','B2','C1','C2'].indexOf(nivel),mi=nivel==='MI',foco=EST_FOCO[(n-1)%10];
+ const chave=mi?(String(codigo).startsWith('zh')?'MIz':naoLatino?'MIe':'MI'):nivel,min=[5,10,10,10,5,5],alvo=EST_PASSO[foco];
+ min[alvo]+=5;min[alvo===3?2:3]-=5;
+ const passos=['Aquecimento: repita em voz alta o diálogo ou as palavras da aula anterior','Escuta: ouça os áudios duas vezes antes de ler','Aula: leia a explicação e o vocabulário com as imagens','Exercícios: faça os da aula e refaça os errados','Fala: grave-se e compare com o áudio',mi?'Registro: copie à mão as letras e palavras novas':'Registro: escreva 5 frases suas'].map((t,k)=>min[k]+' min · '+t);
+ const marco=[];if(n<60&&n%5===0)marco.push('Revisão: mínimo 80%. Abaixo disso, refaça as duas aulas mais fracas');
+ if(n<60&&n%10===0)marco.push('Simulado: mínimo 75%. Abaixo disso, repita o bloco');
+ if(n===60){marco.push('Provão do nível: mínimo 80%. Abaixo disso, 1 a 2 semanas de reforço');if(['B1','B2','C1'].includes(nivel))marco.push('Faça um exame ou simulado oficial do nível');if(nivel==='C2')marco.push('Exame oficial de nível C2')}
+ return {geral:i*60+n,fase:EST_NIVEL[nivel][0],bloco:EST_BLOCOS[chave][Math.floor((n-1)/10)],foco,passos,
+  semana:(i>=2?'Conversa de 30 minutos com o tutor ou um falante, mais ':'Uma vez na semana: ')+EST_NIVEL[nivel][1],saida:EST_NIVEL[nivel][2],marco}}
+function cartaoEstrategia(n){const e=estrategia(course.level,n,course.meta.code,course.meta.nonLatin);
+ return h('details',{class:'card',id:'estrategia'},h('summary',{},'🎯 Estratégia · aula '+e.geral+' de 420 · foco: '+e.foco),
+  h('p',{},h('b',{},'Fase '+course.level+': '),e.fase),h('p',{},h('b',{},'Meta deste bloco: '),e.bloco),h('p',{},h('b',{},'Sessão de 45 minutos')),h('ol',{},e.passos.map(p=>h('li',{},p))),
+  h('p',{},h('b',{},'Na semana: '),e.semana),h('p',{},h('b',{},'Para concluir o nível: '),e.saida),e.marco.length?h('p',{},h('b',{},'Marco após esta aula: '),e.marco.join('. ')+'.'):null,
+  h('p',{class:'mut'},'Dia corrido: faça só o aquecimento, a escuta e os exercícios.'))}
+const EST_MIN={rev:80,sim:75,prova:80};
+function planoEstrategia(){return h('details',{},h('summary',{},'Estratégia do zero à fluência'),
+ ['MI','A1','A2','B1','B2','C1','C2'].map((l,i)=>h('div',{class:'card'},h('h3',{},l+' · aulas '+(i*60+1)+' a '+(i*60+60)),h('p',{},EST_NIVEL[l][0]),h('p',{class:'mut'},'Sai quando consegue: '+EST_NIVEL[l][2]+(l==='C1'?' (fluência)':''))))) }
+function veredito(k,nota){const t=k[0]==='R'?'rev':k[0]==='S'?'sim':'prova',ok=nota>=EST_MIN[t];
+ return h('p',{class:ok?'ok':'no',role:'status'},'Acertos na primeira tentativa: '+nota+'% (mínimo '+EST_MIN[t]+'%). '+(ok?'Pode avançar.':t==='rev'?'Refaça as duas aulas mais fracas.':t==='sim'?'Repita o bloco antes de seguir.':'Reforce por 1 a 2 semanas e tente de novo.'))}
 function rotuloAula(){if(!course||!prog)return 'Aula';const x=nextItem(),lv=course.level;if(!x)return lv+' · 🎓';
  if(x.kind==='prova')return lv+' · Provão';return lv+' · '+{aula:'Aula ',rev:'Revisão ',sim:'Simulado '}[x.kind]+(lv==='MI'?x.n:num(x.n))}
 /* revisão (5 aulas), simulado (10) e provão (60) montados com os exercícios das aulas prontas */
@@ -679,7 +719,8 @@ async function render(){verTag();if(busy)return;document.body.classList.toggle('
   else if(APK&&!(await load('qz_'+course.id+'_'+it.key)))el=await apkReview(it);
   else el=quiz?h('div',{},h('h2',{},it.t),runner(quiz.slice(),(l,s)=>{if(!prog.done[it.key])complete(it,l,s)},it.key)):h('button',{onclick:()=>open(it)},'Gerar agora')}
  else el={alfa:alfabetizar,musicas,saude,novo:APK?apkNovo:novo,hoje,trilha,progresso,tutor,matriz:APK?apkMatriz:matriz,off:offline}[view==='aula'?'hoje':view]();
-  if(course&&view==='progresso')el.prepend(metaCard());
+  const item=(view==='aula'&&curItem)||atual;if(item&&item.kind==='aula')el=h('div',{},cartaoEstrategia(item.n),el);
+  if(course&&view==='progresso'){el.prepend(metaCard());el.append(planoEstrategia(),...Object.entries(prog.notas||{}).map(([k,v])=>h('div',{},h('b',{},k[0]==='R'?'Revisão '+k.slice(1):k[0]==='S'?'Simulado '+k.slice(1):'Provão'),veredito(k,v))))}
  $('main').replaceChildren(el);scrollTo(0,0);const ex=$('exatual');if(ex&&ex.dataset.retomar)ex.scrollIntoView();soonFill()}
 
 new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches('.gw,[data-th]')?false:n.querySelector('.gw,[data-th]')))))soonFill()}).observe($('main'),{childList:true,subtree:true});
