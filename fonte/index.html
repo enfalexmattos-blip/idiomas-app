@@ -196,7 +196,8 @@ async function buildLesson(n){const k=course.id+'_'+n,theme=course.lessons[n-1].
  if(pre){th=pre.th;await save('th2_'+k,th);if(!(await load('ex2_'+k)))await save('ex2_'+k,pre.ex)}
  alsoAll(course.level,n,course.mode);
  if(!th){const pl=await plan(n),must=(pl.theme?`\nTema comunicativo da unidade: ${pl.theme}. Ao final das 4 aulas da unidade o aluno consegue: ${pl.cando}. Comece com um bloco curto retomando o que a aula anterior (${n>1?course.lessons[n-2].t:'nenhuma: esta é a primeira'}) ensinou e termine com produção guiada.`:'')+(pl.concepts?`\nLista de conceitos de referência desta aula (em inglês, com o sentido em português): ${pl.concepts.join('; ')}. Use no "vocab" os equivalentes naturais no idioma-alvo adequados ao nível; adapte ou omita o que não tiver equivalente.`:'')+(mi&&lang2()==='en'?'\nReferência de pronúncia e ortografia: inglês britânico, mostrando a variação americana.':'')+(pl.gram?`\nGramática obrigatória desta aula: ${pl.gram}.`:'')+(pl.words&&pl.words.length?`\nO campo "vocab" e os exemplos devem usar preferencialmente estas palavras previstas para a aula: ${pl.words.join(', ')}.`:'')+(pl.extra&&pl.extra.length?`\nEnsine também em "expressions", com tradução e registro de uso: ${pl.extra.join(' | ')}.`:'');
-  th=await ai(ctx()+`Aula ${num(n)}: ${JSON.stringify(theme)}. Escreva a TEORIA em blocos curtos (uma ideia por bloco). Responda só JSON:
+  const es=estrategia(course.level,n,course.meta.code,course.meta.nonLatin);
+  th=await ai(ctx()+`ESTRATÉGIA (obrigatória): aluno parte do zero absoluto. Fase ${course.level}: ${es.fase}. Meta deste bloco de 10 aulas: ${es.bloco}. Foco desta aula: ${es.foco}. A aula é uma sessão de 45 minutos em 6 passos: aquecimento (retoma a aula anterior), escuta (antes de ler), aula, exercícios, fala e registro. ${course.level==='MI'?'As frases de escuta são o próprio vocabulário.':'O diálogo é a base da escuta: curto e natural.'} Inclua também no JSON "speak":[{"t":"frase para o aluno falar, no idioma-alvo","tr":"","pt":""}] com 5 itens e "write":["3 tarefas curtas de registro, em português"]. Dê mais peso ao foco.\n`+`Aula ${num(n)}: ${JSON.stringify(theme)}. Escreva a TEORIA em blocos curtos (uma ideia por bloco). Responda só JSON:
 {"title":"","objectives":[""],"blocks":[{"type":"regra|pegadinha|cultura|falso","img":"só em cultura: título exato de artigo da Wikipédia em inglês que ilustre o tema, do país do idioma","h":"título","text":"explicação em português","examples":[{"t":"no idioma-alvo","tr":"","ipa":"","pt":""}]}],${mi?'':'"scene":"onde acontece, na cultura local","dialogue":[{"who":"","t":"","tr":"","pt":""}],'}"vocab":[{"t":"","tr":"","ipa":"","pt":""}]${mi?'':',"expressions":[{"t":"","pt":""}],"slang":[{"t":"","pt":""}]'},"didyouknow":["2 a 3 curiosidades"]${mi||course.mode==='Kids'?'':',"music":"artista e título reais (ou vazio se não tiver certeza)","film":"filme real (ou vazio)"'}}
 ${mi?'Inclua um bloco "Sobre o tema desta aula" contando um pouco sobre o tema. '+MI5(n):''}${n===1?'Comece com um bloco "Boas-vindas" (o(a) tutor(a) '+course.meta.tutor+', da equipe da Série Idiomas do Mundo, se apresenta, com uma saudação no idioma-alvo) e um bloco "Sobre a língua" (breve texto sobre o idioma, só fatos seguros). ':''}Use ${mi?'10 a 13':'4 a 7'} blocos (verde=regra, pegadinha, cultura, falso cognato quando houver), 2 a 3 exemplos por bloco, 10 a 16 itens de vocabulário${mi?' (apenas letras, sons, sílabas, palavras de leitura e números; sem gramática). Explique como cada som ou terminação é produzido (boca, língua, lábios) e compare com o português':''}.${must}`);
   if(pl.gram)th.gram=pl.gram;if(pl.words&&pl.words.length)th.words=pl.words;if(pl.theme)th.cando=pl.cando;
@@ -530,9 +531,24 @@ function musAula(n){const c=lc(),m=(MUSAULA[c]||{})[course.level+'|'+n];if(!m)re
 /*FIM MUSAULA*/
 function examples(a){return arr(a).map(x=>h('p',{},emo(x.pt),words(x.t,x.pt),' ',spk(x.t),x.ipa?h('span',{class:'mut'},' '+x.ipa):null))}
 const sec=(title,cls,...kids)=>h('div',{class:'card '+cls},h('h3',{},title),...kids);
+/* ---------- estrutura de elaboração da aula: os 6 passos da estratégia ---------- */
+const PASSOS=[['Aquecimento','Repita em voz alta o diálogo ou as palavras da aula anterior.'],['Escuta','Ouça tudo duas vezes antes de abrir o texto.'],['Aula','Leia a explicação e o vocabulário com as imagens.'],['Exercícios','Faça os exercícios e refaça os errados.'],['Fala','Ouça, repita, grave-se no gravador do celular e compare.'],['Registro','']];
+function passo(k,n){const e=estrategia(course.level,n,course.meta.code,course.meta.nonLatin),dica=k===5?(course.level==='MI'?'Copie à mão as letras e palavras novas.':'Escreva 5 frases suas com o que aprendeu.'):PASSOS[k][1];
+ return h('div',{id:'passo'+(k+1),style:'margin:24px 0 8px;border-top:3px solid var(--b)'},h('h3',{},'Passo '+(k+1)+' de 6 · '+PASSOS[k][0]+' · '+parseInt(e.passos[k])+' min'),h('p',{class:'mut'},dica))}
+const linhas=th=>{const d=arr(th.dialogue).filter(l=>l.t);if(d.length)return d;const v=arr(th.vocab).filter(x=>x.t),x=arr(th.blocks).flatMap(b=>arr(b.examples)).filter(z=>z.t);
+ return course.level==='MI'?v.slice(0,8):(x.length?x:v).slice(0,8)};
+const frase=(l,i)=>h('p',{},(i+1)+'. ',words(l.t,l.pt),' ',spk(l.t),l.pt?h('span',{class:'dash'},' — '+l.pt):null);
+function aquecimento(n){const box=h('div');if(n===1){box.append(h('p',{},'Primeira aula: comece ouvindo os sons no passo 2.'));return box}
+ (async()=>{const th=await load('th2_'+course.id+'_'+(n-1))||(await ready(n-1)||{}).th;
+  box.replaceChildren(...(th?linhas(th).slice(0,6).map(frase):[h('p',{},'Repasse em voz alta o que estudou na aula '+num(n-1)+'.')]))})();return box}
+/* escuta às cegas: primeiro o áudio, depois o texto */
+function escuta(th){const l=linhas(th);return h('div',{},h('p',{},l.map((x,i)=>h('span',{style:'display:inline-block;margin:0 10px 8px 0'},(i+1)+' ',spk(x.t)))),
+ h('details',{},h('summary',{},'Mostrar o texto'),th.scene?h('p',{class:'mut'},th.scene):null,l.map((x,i)=>h('p',{},h('b',{},(x.who?x.who+': ':(i+1)+'. ')),words(x.t,x.pt)))))}
+function fala(th){return h('div',{},arr(th.speak).length?arr(th.speak).map(frase):linhas(th).slice(0,5).map(frase))}
+function registro(n,th){const salvo=(prog.registro||{})[n]||'',aviso=h('span',{class:'mut',role:'status'}),t=h('textarea',{rows:6,dir:'auto','aria-label':'Meu registro',placeholder:course.level==='MI'?'Letras e palavras que aprendi…':'1.\n2.\n3.\n4.\n5.'});t.value=salvo;
+ return h('div',{},arr(th.write).length?h('ul',{},th.write.map(w=>h('li',{},w))):null,t,h('p',{},h('button',{onclick:async()=>{(prog.registro||(prog.registro={}))[n]=t.value;await save('pg_'+course.id,prog);aviso.textContent=' Salvo.'}},'Salvar registro'),aviso))}
 function lessonView(n,th,ex){PAG={t:new Set(),s:new Set()};const it=items().find(i=>i.key==='L'+n),r=h('div',{},h('h2',{},'Aula '+num(n)+' · ',themeEl(n)),th.cando?h('p',{},h('b',{},'Objetivo: '),th.cando):null,th.gram?h('p',{},h('b',{},'Gramática: '),th.gram):null,h('p',{class:'mut'},'Toque em uma palavra para abrir o dicionário.'));
  const theory=h('div',{id:'theory'},facetCard(n),sec('Objetivos','',h('ul',{},arr(th.objectives).map(o=>h('li',{},o)))),arr(th.blocks).map(b=>sec(({regra:'🟢 ',pegadinha:'🟡 ',cultura:'🔵 ',falso:'🟣 '}[b.type]||'')+b.h,b.type,blockPic(b),h('p',{},b.text),examples(b.examples))));
- if(arr(th.dialogue).length)theory.append(sec('Diálogo','',h('p',{class:'mut'},th.scene),arr(th.dialogue).map((l,i,a)=>h('p',{},[...new Set(a.map(z=>z.who))].indexOf(l.who)%2?'👨 ':'👩 ',h('b',{},l.who+': '),words(l.t,l.pt),' ',spk(l.t)))));
  theory.append(sec('Vocabulário','',galeria(th.vocab)));
  if(th.words)theory.append(sec('Palavras desta aula ('+th.words.length+')','',h('div',{},th.words.map(w=>{const [en,pt]=w.split(' = ');return h('p',{},words(en,pt))}))));
  if(arr(th.expressions).length)theory.append(sec('Expressões','',examples(th.expressions)));
@@ -540,11 +556,11 @@ function lessonView(n,th,ex){PAG={t:new Set(),s:new Set()};const it=items().find
  theory.append(sec('Você sabia?','cultura',arr(th.didyouknow).map(t=>h('p',{},t))));
  if(course.mode!=='Kids'&&(th.music||th.film))theory.append(sec('Música e filme sugeridos','',[['🎵 ',musAula(n)?'':th.music,'https://open.spotify.com/search/'],['🎬 ',th.film,'https://www.youtube.com/results?search_query=']].filter(x=>x[1]).map(([i,t,u])=>h('p',{},i,h('a',{href:u+encodeURIComponent(t),target:'_blank',rel:'noopener',style:'color:var(--b)'},t))),h('p',{class:'mut'},'Sugestões da IA; confira se existem e se são adequadas.')));
  const mus=musAula(n);if(mus)theory.append(mus);
- r.append(theory,h('p',{class:'mut'},'Conteúdo gerado por IA, sem revisão humana. Confira o que for importante.'));
+ r.append(passo(0,n),aquecimento(n),passo(1,n),escuta(th),passo(2,n),theory,h('p',{class:'mut'},'Conteúdo gerado por IA, sem revisão humana. Confira o que for importante.'));
  if(dl)r.append(h('button',{class:'s',onclick:()=>exportLesson(n,theory)},'Baixar esta aula'));
- r.append(h('h2',{},'Exercícios'));
+ r.append(passo(3,n),h('h2',{id:'exh'},'Exercícios'));
  if(prog.done['L'+n])r.append(h('p',{class:'ok'},'Aula já concluída. Você pode praticar de novo.'));
- r.append(runner(ex.slice(),(l,s)=>{if(!prog.done['L'+n])complete(it,l,s)},'L'+n));if(!prog.done['L'+n])r.querySelector('h2').after(h('button',{class:'s',onclick:()=>{const x=r.querySelector('#exatual');if(x)x.scrollIntoView()}},'Ir para o exercício'));return r}
+ r.append(runner(ex.slice(),(l,s)=>{if(!prog.done['L'+n])complete(it,l,s)},'L'+n),passo(4,n),fala(th),passo(5,n),registro(n,th));if(!prog.done['L'+n])r.querySelector('h2').after(h('button',{class:'s',onclick:()=>{const x=r.querySelector('#exatual');if(x)x.scrollIntoView()}},'Ir para o exercício'));return r}
 async function exportLesson(n,theory){const c=theory.cloneNode(true);c.querySelectorAll('button'+(prof.tr?'':',.gt')+(prof.pron?'':',.gp')).forEach(b=>b.remove());c.querySelectorAll('.gt').forEach(x=>x.style.cssText='display:block;font-style:italic');c.querySelectorAll('.gp').forEach(x=>x.style.display='block');
  try{await dl.save({filename:slug(course.lang)+'-aula-'+num(n)+'.html',data:'<!DOCTYPE html><meta charset="utf-8"><title>Aula</title><body style="font-family:Calibri,sans-serif;max-width:720px;margin:auto" dir="ltr"><h1>'+['&','<'].reduce((s,ch)=>s.split(ch).join(ch==='&'?'&amp;':'&lt;'),course.lang+' · Aula '+num(n))+'</h1>'+c.innerHTML})}catch(e){if(e.code!=='declined')note('Não foi possível baixar aqui.')}}
 
@@ -601,7 +617,7 @@ function tabs(){const name=c=>c.label.split(' · ').slice(0,2).join(' · '),dup=
   h('button',{role:'tab','aria-selected':String(view==='novo'),onclick:()=>{view='novo';curItem=null;render()}},'+ Novo idioma')]:[]));
  const on=$('tabs').querySelector('[aria-selected=true]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'})}
 /*VERSAO*/
-const APPVER='4.7';
+const APPVER='4.8';
 function verTag(){const hd=document.querySelector('header');if(!hd)return;let e=document.getElementById('ver');if(!e){e=document.createElement('small');e.id='ver';e.style.cssText='display:block;font-weight:bold';hd.append(e)}
  let a='';try{if(window.AndroidApp&&AndroidApp.versao)a=AndroidApp.versao()}catch(x){}
  e.textContent=!window.AndroidApp||a===APPVER?'Versão '+APPVER:a?'App '+a+' · conteúdo '+APPVER:'Conteúdo '+APPVER}
@@ -636,9 +652,9 @@ function estrategia(nivel,n,codigo,naoLatino){const i=['MI','A1','A2','B1','B2',
  if(n===60){marco.push('Provão do nível: mínimo 80%. Abaixo disso, 1 a 2 semanas de reforço');if(['B1','B2','C1'].includes(nivel))marco.push('Faça um exame ou simulado oficial do nível');if(nivel==='C2')marco.push('Exame oficial de nível C2')}
  return {geral:i*60+n,fase:EST_NIVEL[nivel][0],bloco:EST_BLOCOS[chave][Math.floor((n-1)/10)],foco,passos,
   semana:(i>=2?'Conversa de 30 minutos com o tutor ou um falante, mais ':'Uma vez na semana: ')+EST_NIVEL[nivel][1],saida:EST_NIVEL[nivel][2],marco}}
-function cartaoEstrategia(n){const e=estrategia(course.level,n,course.meta.code,course.meta.nonLatin);
+function cartaoEstrategia(n,montada){const e=estrategia(course.level,n,course.meta.code,course.meta.nonLatin);
  return h('details',{class:'card',id:'estrategia'},h('summary',{},'🎯 Estratégia · aula '+e.geral+' de 420 · foco: '+e.foco),
-  h('p',{},h('b',{},'Fase '+course.level+': '),e.fase),h('p',{},h('b',{},'Meta deste bloco: '),e.bloco),h('p',{},h('b',{},'Sessão de 45 minutos')),h('ol',{},e.passos.map(p=>h('li',{},p))),
+  h('p',{},h('b',{},'Fase '+course.level+': '),e.fase),h('p',{},h('b',{},'Meta deste bloco: '),e.bloco),montada?h('p',{class:'mut'},'A aula abaixo segue os 6 passos da sessão de 45 minutos.'):[h('p',{},h('b',{},'Sessão de 45 minutos')),h('ol',{},e.passos.map(p=>h('li',{},p)))],
   h('p',{},h('b',{},'Na semana: '),e.semana),h('p',{},h('b',{},'Para concluir o nível: '),e.saida),e.marco.length?h('p',{},h('b',{},'Marco após esta aula: '),e.marco.join('. ')+'.'):null,
   h('p',{class:'mut'},'Dia corrido: faça só o aquecimento, a escuta e os exercícios.'))}
 const EST_MIN={rev:80,sim:75,prova:80};
@@ -668,7 +684,7 @@ async function render(){verTag();if(busy)return;document.body.classList.toggle('
   else if(it.kind!=='aula'&&(qb=await bancada(it)))el=h('div',{},h('h2',{},it.t),qb.nota?h('p',{class:'mut'},qb.nota):null,runner(qb.ex,(l,s)=>{if(!prog.done[it.key])complete(it,l,s)},it.key));
   else el=quiz?h('div',{},h('h2',{},it.t),runner(quiz.slice(),(l,s)=>{if(!prog.done[it.key])complete(it,l,s)},it.key)):h('button',{onclick:()=>open(it)},'Gerar agora')}
  else el={alfa:alfabetizar,musicas,saude,novo,hoje,trilha,progresso,tutor,matriz,off:offline}[view==='aula'?'hoje':view]();
-  const item=(view==='aula'&&curItem)||atual;if(item&&item.kind==='aula')el=h('div',{},cartaoEstrategia(item.n),el);
+  const item=(view==='aula'&&curItem)||atual;if(item&&item.kind==='aula')el=h('div',{},cartaoEstrategia(item.n,!!el.querySelector('#passo1')),el);
   if(course&&view==='progresso'){el.prepend(metaCard());el.append(planoEstrategia(),...Object.entries(prog.notas||{}).map(([k,v])=>h('div',{},h('b',{},k[0]==='R'?'Revisão '+k.slice(1):k[0]==='S'?'Simulado '+k.slice(1):'Provão'),veredito(k,v))))}
  $('main').replaceChildren(el);scrollTo(0,0);const ex=$('exatual');if(ex&&ex.dataset.retomar)ex.scrollIntoView();soonFill()}
 
