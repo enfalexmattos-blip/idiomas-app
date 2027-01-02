@@ -1,6 +1,6 @@
 import json,re
 W='/home/claude/w/'
-s=re.sub(r"const DRIVE_FOLDER='[^']*';[^\n]*","const DRIVE_FOLDER='';",open(W+'index.html').read())
+s=re.sub(r"const DRIVE_FOLDER='[^']*';[^\n]*","const DRIVE_FOLDER='';",open(W+'base.html').read())
 def rep(a,b):
     global s; assert s.count(a)==1,a; s=s.replace(a,b)
 rep("if(OFF)document.body.classList.add('off');","const APK=!!(OFF&&OFF.apk);\nif(OFF&&!APK)document.body.classList.add('off');")
